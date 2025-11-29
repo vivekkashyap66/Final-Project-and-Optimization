@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 5: Final Project Management Dashboard</title>
+    <!--
+        Task 5 Capstone Project: Project Management Dashboard
+        Integrates ALL previous skills:
+        1. API Integration (Task 4): Fetches User data from JSONPlaceholder.
+        2. Filtering/Sorting (Task 3): Filters users by company type, sorts by ID.
+        3. Dynamic List (Task 2): Allows adding and removing local 'Project Notes'.
+        4. Professional Design & Responsiveness (Tasks 1, 2, 3, 4).
+    -->
+    <style>
+        /* --- 1. General Setup & Typography (Times New Roman - Professional Theme) --- */
+        :root {
+            --primary-color: #004080; /* Deep, Formal Blue (Navy) */
+            --primary-light: #0050A0; 
+            --secondary-color: #333333; /* Dark Grey for formal text */
+            --accent-color: #a30000; /* Subtle red accent (for errors/notes) */
+            --success-color: #007040; /* Dark green for success/actions */
+            --bg-light: #f8f8f8; /* Off-white background */
+            --bg-card: #ffffff;
+            --font-family: 'Times New Roman', Times, serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-light);
+            color: var(--secondary-color);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* --- 2. Header and Layout (Enhanced Professionalism) --- */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light)); 
+            color: white;
+            padding: 25px 40px;
+            text-align: center;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15); 
+        }
+
+        .header h1 { margin: 0; font-size: 2em; font-weight: 700; }
+        .header p { margin: 5px 0 0 0; font-size: 1em; opacity: 0.9; }
+
+        .main-container {
+            max-width: 1400px; /* Wider view for dashboard */
+            margin: 40px auto;
+            padding: 0 20px;
+            /* CSS Grid for main dashboard layout: Sidebar | Users | Notes */
+            display: grid;
+            grid-template-columns: 250px 1fr 300px; 
+            gap: 30px;
+        }
+
+        .section-card {
+            background-color: var(--bg-card);
+            border: 1px solid #d0d0d0;
+            border-radius: 4px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .section-card h3 {
+            color: var(--primary-color);
+            font-size: 1.2em;
+            margin-top: 0;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        /* --- 3. User Grid (API Data Display) --- */
+        #userGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            min-height: 200px;
+        }
+
+        .user-card {
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid var(--primary-light);
+            padding: 15px;
+            background-color: var(--bg-light);
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .user-card h4 {
+            margin: 0 0 5px 0;
+            color: var(--secondary-color);
+            font-size: 1.1em;
+        }
+        
+        .user-card p { margin: 0 0 3px 0; }
+        .user-card small { color: #777; font-style: italic; }
+
+        /* --- 4. Controls (Filter/Sort - Task 3) --- */
+        .control-group label {
+            display: block;
+            margin: 10px 0 5px 0;
+            font-weight: bold;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #999;
+            border-radius: 4px;
+            font-family: var(--font-family);
+        }
+
+        /* --- 5. Project Notes (Dynamic List - Task 2) --- */
+        #noteForm input[type="text"] {
+            width: calc(100% - 10px);
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: var(--font-family);
+        }
+        
+        #noteForm button {
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        #noteForm button:hover {
+            background-color: #005a30;
+        }
+
+        #notesList {
+            list-style: none;
+            padding: 0;
+        }
+
+        .note-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-light);
+            padding: 10px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--accent-color);
+            border-radius: 2px;
+            font-size: 0.9em;
+        }
+
+        .note-item .remove-btn {
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 10px;
+            transition: color 0.2s;
+        }
+        .note-item .remove-btn:hover {
+            color: var(--primary-color);
+        }
+
+        /* --- 6. Status and Error Messages --- */
+        .status-message {
+            text-align: center;
+            grid-column: 1 / -1; 
+            padding: 50px;
+            font-size: 1.2em;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        .error { color: var(--accent-color); font-weight: bold; }
+        .loading { color: var(--primary-color); }
+        .validation-error { color: var(--accent-color); font-size: 0.8em; margin-top: -5px; margin-bottom: 10px; }
+
+
+        /* --- 7. Responsive Design (Final Optimization Step) --- */
+        @media (max-width: 1200px) {
+            /* Collapse to 2 columns on medium screens */
+            .main-container {
+                grid-template-columns: 200px 1fr;
+            }
+            #notesSection {
+                grid-column: 1 / 3; /* Notes section spans full width below others */
+            }
+        }
+        @media (max-width: 768px) {
+            /* Collapse to single column on mobile */
+            .main-container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                margin: 20px auto;
+            }
+            #notesSection {
+                grid-column: auto;
+            }
+            .header {
+                padding: 15px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Task 5: Final Project Management Dashboard 🚀</h1>
+        <p>ApexPlanet Capstone: Integrating API, Filtering, Sorting, and Dynamic DOM</p>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Left Column: Controls (Filtering and Sorting - Task 3) -->
+        <div id="controlsSection" class="section-card">
+            <h3>User Filters & Sort</h3>
+            
+            <div class="control-group">
+                <label for="companyFilter">Filter by Company Type</label>
+                <select id="companyFilter">
+                    <option value="all">All Company Types</option>
+                    <!-- Options populated by JavaScript -->
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="sortOrder">Sort by User ID</label>
+                <select id="sortOrder">
+                    <option value="asc">ID: Low to High</option>
+                    <option value="desc">ID: High to Low</option>
+                </select>
+            </div>
+
+        </div>
+        
+        <!-- Center Column: User Data Grid (API Integration - Task 4) -->
+        <div id="usersSection" class="section-card">
+            <h3>Team Users (API Data)</h3>
+            <div id="userGrid">
+                <div id="userStatusMessage" class="status-message loading">Fetching team data...</div>
+            </div>
+        </div>
+
+        <!-- Right Column: Project Notes (Dynamic List - Task 2) -->
+        <div id="notesSection" class="section-card">
+            <h3>Project Notes (Local)</h3>
+            
+            <form id="noteForm">
+                <label for="noteInput" style="display: none;">New Note Text</label>
+                <input type="text" id="noteInput" placeholder="Add a new project note" maxlength="100">
+                <p id="noteError" class="validation-error" style="display: none;">Note text is required.</p>
+                <button type="submit">Add Note</button>
+            </form>
+
+            <h4 style="margin-top: 25px; margin-bottom: 10px; font-size: 1em;">Current Notes:</h4>
+            <ul id="notesList">
+                <li id="emptyNoteMessage" style="color: #777;">No notes added yet.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const API_URL = 'https://jsonplaceholder.typicode.com/users';
+        let allUsers = []; // Stores the master list of users
+        
+        // --- 2. DOM ELEMENTS ---
+        const userGrid = document.getElementById('userGrid');
+        const companyFilter = document.getElementById('companyFilter');
+        const sortOrder = document.getElementById('sortOrder');
+        const userStatusMessage = document.getElementById('userStatusMessage');
+        const notesList = document.getElementById('notesList');
+        const noteForm = document.getElementById('noteForm');
+        const noteInput = document.getElementById('noteInput');
+        const noteError = document.getElementById('noteError');
+        const emptyNoteMessage = document.getElementById('emptyNoteMessage');
+        
+        // --- 3. API INTEGRATION (Task 4) ---
+        
+        /** Fetches user data from the API. */
+        async function fetchUsers() {
+            userStatusMessage.textContent = "Fetching team data...";
+            userStatusMessage.className = 'status-message loading';
+
+            try {
+                // Optimization: Minimize HTTP requests by fetching once
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                allUsers = await response.json();
+                
+                populateFilterOptions(allUsers);
+                applyFiltersAndSort(); // Display users
+                
+            } catch (error) {
+                console.error("Failed to fetch user data:", error);
+                userStatusMessage.textContent = `Error fetching data: ${error.message}.`;
+                userStatusMessage.className = 'status-message error';
+            }
+        }
+        
+        /** Populates the company filter dropdown based on unique company types. */
+        function populateFilterOptions(users) {
+            // Simulate 'company type' based on a simple heuristic (e.g., first word of name)
+            const types = [...new Set(users.map(u => u.company.name.split(' ')[0]))].sort();
+            
+            types.forEach(type => {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = type;
+                companyFilter.appendChild(option);
+            });
+        }
+        
+        // --- 4. FILTERING AND SORTING (Task 3) ---
+        
+        /** Applies all current filters and sorting to the user data. */
+        function applyFiltersAndSort() {
+            let displayedUsers = [...allUsers]; 
+
+            const selectedType = companyFilter.value;
+            const selectedSort = sortOrder.value;
+            
+            // Filtering by company type
+            if (selectedType !== 'all') {
+                displayedUsers = displayedUsers.filter(user => 
+                    user.company.name.split(' ')[0] === selectedType
+                );
+            }
+
+            // Sorting by User ID
+            displayedUsers.sort((a, b) => {
+                if (selectedSort === 'asc') {
+                    return a.id - b.id; 
+                } else if (selectedSort === 'desc') {
+                    return b.id - a.id; 
+                }
+            });
+
+            renderUsers(displayedUsers);
+        }
+        
+        /** Renders the list of filtered/sorted users onto the grid. */
+        function renderUsers(usersToRender) {
+            userGrid.innerHTML = ''; // Clear previous results
+
+            if (usersToRender.length === 0) {
+                userGrid.innerHTML = `<div class="status-message">No users found matching filter criteria.</div>`;
+                return;
+            }
+            
+            usersToRender.forEach(user => {
+                const card = document.createElement('div');
+                card.classList.add('user-card');
+                
+                card.innerHTML = `
+                    <h4>${user.name} (ID: ${user.id})</h4>
+                    <p>Email: ${user.email}</p>
+                    <p>Company: ${user.company.name}</p>
+                    <small>Type: ${user.company.name.split(' ')[0]}</small>
+                `;
+                userGrid.appendChild(card);
+            });
+        }
+
+        // --- 5. DYNAMIC NOTES MANAGER (Task 2) ---
+
+        /** Handles adding a new note via form submission. */
+        noteForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const noteText = noteInput.value.trim();
+            
+            // Form Validation (Task 2)
+            if (!noteText) {
+                noteError.style.display = 'block';
+                return;
+            }
+            noteError.style.display = 'none';
+
+            addNote(noteText);
+            noteInput.value = ''; // Clear input
+        });
+
+        /** Adds a note to the DOM (DOM Manipulation). */
+        function addNote(text) {
+            // Remove 'empty note message' if present
+            if (emptyNoteMessage) {
+                emptyNoteMessage.remove();
+            }
+
+            const li = document.createElement('li');
+            li.classList.add('note-item');
+            
+            // Create text span and remove button
+            const textSpan = document.createElement('span');
+            textSpan.textContent = text;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.classList.add('remove-btn');
+            removeBtn.textContent = 'X';
+            
+            // Add event listener to remove the note (DOM Manipulation)
+            removeBtn.addEventListener('click', function() {
+                li.remove();
+                
+                // If list is now empty, re-add the 'no notes' message (optimization check)
+                if (notesList.children.length === 0) {
+                    notesList.appendChild(emptyNoteMessage);
+                    emptyNoteMessage.style.display = 'list-item';
+                }
+            });
+
+            li.appendChild(textSpan);
+            li.appendChild(removeBtn);
+            notesList.appendChild(li);
+        }
+
+        // --- 6. INITIALIZATION & EVENT LISTENERS ---
+        
+        // Initial fetch of API data
+        fetchUsers();
+
+        // Event listeners for filtering and sorting
+        companyFilter.addEventListener('change', applyFiltersAndSort);
+        sortOrder.addEventListener('change', applyFiltersAndSort);
+
+        // Task 5 Optimization Note: 
+        // 1. The use of CSS Grid and Flexbox ensures cross-browser compatibility and mobile responsiveness.
+        // 2. The API data is only fetched once upon initialization (minimizing HTTP requests).
+        // 3. DOM manipulation for notes uses efficient methods (e.g., li.remove()).
+
+    </script>
+</body>
+</html>
